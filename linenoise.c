@@ -712,6 +712,52 @@ static void freeCompletions(linenoiseCompletions *lc) {
         free(lc->cvec);
 }
 
+static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, linenoiseCompletions *lc, int flags) {
+    /* Obtain the table of completions if the caller didn't provide one. */
+    linenoiseCompletions ctable = { 0, NULL };
+    if (lc == NULL) {
+        completionCallback(ls->buf,&ctable);
+        lc = &ctable;
+    }
+
+		char *buf = malloc(LINENOISE_INITIAL_BUFLEN);
+		// size_t pos = ls->len;
+	
+		int n = snprintf(buf, LINENOISE_INITIAL_BUFLEN, "%.*s\r\n", (int)ls->len, ls->buf);
+		size_t pos = (size_t)n;
+
+		for (size_t i = 0; i < lc->len; i++) {
+				n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "%s%s", i > 0 ? "\t" : "", lc->cvec[i]);
+
+				// if (n < 0 || (size_t)n >= LINENOISE_INITIAL_BUFLEN - pos) break;
+
+				pos += (size_t)n;
+		}
+		n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "\r\n");
+		pos += (size_t)n;
+
+		// dprintf(2, "\nmulti completion option. in ls buf: %s\n", ls->buf);
+		// dprintf(2, "\nmulti completion option. in buf: %s\n", buf);
+
+
+		struct linenoiseState saved = *ls;
+		ls->len = ls->pos = strlen(buf);
+		ls->buf = buf;
+		ls->fold_count = 0;
+		refreshLineWithFlags(ls,flags);
+		ls->len = saved.len;
+		ls->pos = saved.pos;
+		ls->buf = saved.buf;
+		ls->fold_count = saved.fold_count;
+		refreshLineWithFlags(ls,flags);
+		
+	
+		
+
+    if (lc != &ctable) freeCompletions(&ctable);
+		free(buf);
+}
+
 /* Called by completeLine() and linenoiseShow() to render the current
  * edited line with the proposed completion. If the current completion table
  * is already available, it is passed as second argument, otherwise the
@@ -768,6 +814,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
     if (lc.len == 0) {
         linenoiseBeep();
         ls->in_completion = 0;
+				ls->multi_completions = 0;
         c = 0;
     } else {
         switch(c) {
@@ -775,10 +822,17 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                 if (ls->in_completion == 0) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
-                } else {
-                    ls->completion_idx = (ls->completion_idx+1) % (lc.len+1);
-                    if (ls->completion_idx == lc.len) linenoiseBeep();
-                }
+
+										if (lc.len > 1) linenoiseBeep();
+										// dprintf(2, "\nsanity check\n");
+								} else {
+										if (lc.len > 1) ls->multi_completions = 1;
+								}
+                // } else {
+                //
+                //     ls->completion_idx = (ls->completion_idx+1) % (lc.len+1);
+                //     if (ls->completion_idx == lc.len) linenoiseBeep();
+                // }
                 c = 0;
                 break;
             case 27: /* escape */
@@ -800,8 +854,16 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
         }
 
         /* Show completion or original buffer */
-        if (ls->in_completion && ls->completion_idx < lc.len) {
-            refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
+        // if (ls->in_completion && ls->completion_idx < lc.len) {
+        //     refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
+				if (ls->in_completion && lc.len == 1) {
+						// linenoiseBeep();
+						// ls->completion_idx = 1;
+						// dprintf(2, "\nsingle completion option\n");
+						refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
+				} else if (ls->in_completion && ls->multi_completions) {
+						// dprintf(2, "\nmulti completion option. in ls buf: %s\n", ls->buf);
+						refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
         } else {
             refreshLine(ls);
         }

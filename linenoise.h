@@ -55,6 +55,8 @@ extern char *linenoiseEditMore;
 struct linenoiseState {
     int in_completion;  /* The user pressed TAB and we are now in completion
                          * mode, so input is handled by completeLine(). */
+		int multi_completions; /* Handle a second TAB press when there are multiple
+														* completions available. */
     size_t completion_idx; /* Index of next completion to propose. */
     int ifd;            /* Terminal stdin file descriptor. */
     int ofd;            /* Terminal stdout file descriptor. */
