@@ -726,8 +726,8 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
 		int n = snprintf(buf, LINENOISE_INITIAL_BUFLEN, "%.*s\r\n", (int)ls->len, ls->buf);
 		size_t pos = (size_t)n;
 
-		for (size_t i = 0; i < lc->len; i++) {
-				n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "%s%s", i > 0 ? "\t" : "", lc->cvec[i]);
+		for (size_t i = 1; i < lc->len; i++) {
+				n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "%s%s", i > 1 ? "\t" : "", lc->cvec[i]);
 
 				// if (n < 0 || (size_t)n >= LINENOISE_INITIAL_BUFLEN - pos) break;
 
@@ -819,7 +819,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
 
-										if (lc.len > 1) linenoiseBeep();
+										// if (lc.len > 1) linenoiseBeep();
 										// dprintf(2, "\nsanity check\n");
 								} else {
 										if (lc.len > 1) ls->multi_completions = 1;
@@ -835,6 +835,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                 /* Re-show original buffer */
                 if (ls->completion_idx < lc.len) refreshLine(ls);
                 ls->in_completion = 0;
+								ls->multi_completions = 0;
                 c = 0;
                 break;
             default:
@@ -846,6 +847,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                     linenoiseFoldClear(ls);
                 }
                 ls->in_completion = 0;
+								ls->multi_completions = 0;
                 break;
         }
 
@@ -1748,6 +1750,7 @@ int linenoiseEditStart(struct linenoiseState *l, int stdin_fd, int stdout_fd, ch
     /* Populate the linenoise state that we pass to functions implementing
      * specific editing functionalities. */
     l->in_completion = 0;
+		l->multi_completions = 0;
     l->ifd = stdin_fd != -1 ? stdin_fd : STDIN_FILENO;
     l->ofd = stdout_fd != -1 ? stdout_fd : STDOUT_FILENO;
     l->buf = buf;
