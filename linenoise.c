@@ -716,7 +716,7 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
     /* Obtain the table of completions if the caller didn't provide one. */
     linenoiseCompletions ctable = { 0, NULL };
     if (lc == NULL) {
-        completionCallback(ls->buf,&ctable);
+        completionCallback(ls->buf, &ctable, ls);
         lc = &ctable;
     }
 
@@ -739,7 +739,6 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
 		// dprintf(2, "\nmulti completion option. in ls buf: %s\n", ls->buf);
 		// dprintf(2, "\nmulti completion option. in buf: %s\n", buf);
 
-
 		struct linenoiseState saved = *ls;
 		ls->len = ls->pos = strlen(buf);
 		ls->buf = buf;
@@ -750,9 +749,6 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
 		ls->buf = saved.buf;
 		ls->fold_count = saved.fold_count;
 		refreshLineWithFlags(ls,flags);
-		
-	
-		
 
     if (lc != &ctable) freeCompletions(&ctable);
 		free(buf);
@@ -768,7 +764,7 @@ static void refreshLineWithCompletion(struct linenoiseState *ls, linenoiseComple
     /* Obtain the table of completions if the caller didn't provide one. */
     linenoiseCompletions ctable = { 0, NULL };
     if (lc == NULL) {
-        completionCallback(ls->buf,&ctable);
+        completionCallback(ls->buf, &ctable, ls);
         lc = &ctable;
     }
 
@@ -810,7 +806,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
     int nwritten;
     char c = keypressed;
 
-    completionCallback(ls->buf,&lc);
+    completionCallback(ls->buf, &lc, ls);
     if (lc.len == 0) {
         linenoiseBeep();
         ls->in_completion = 0;
@@ -856,14 +852,17 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
         /* Show completion or original buffer */
         // if (ls->in_completion && ls->completion_idx < lc.len) {
         //     refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
-				if (ls->in_completion && lc.len == 1) {
-						// linenoiseBeep();
-						// ls->completion_idx = 1;
-						// dprintf(2, "\nsingle completion option\n");
-						refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
-				} else if (ls->in_completion && ls->multi_completions) {
-						// dprintf(2, "\nmulti completion option. in ls buf: %s\n", ls->buf);
-						refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
+				if (ls->in_completion) {
+						if (lc.len == 1) {
+								// dprintf(2, "\nlen == 1\n");
+								refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
+						} else if (ls->multi_completions) {
+								// dprintf(2, "\nmulti_completions check\n");
+								refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
+						// } else if (lc.len > 1) {
+						// 		// dprintf(2, "\nlen > 1\n");
+						// 		refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
+						}
         } else {
             refreshLine(ls);
         }
