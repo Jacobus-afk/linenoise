@@ -94,10 +94,10 @@ char *linenoise(const char *prompt);
 void linenoiseFree(void *ptr);
 
 /* Completion API. */
-typedef void(linenoiseCompletionCallback)(const char *, linenoiseCompletions *, struct linenoiseState *);
+typedef void(linenoiseCompletionCallback)(const char *, linenoiseCompletions *, struct linenoiseState *, void *);
 typedef char*(linenoiseHintsCallback)(const char *, int *color, int *bold);
 typedef void(linenoiseFreeHintsCallback)(void *);
-void linenoiseSetCompletionCallback(linenoiseCompletionCallback *);
+void linenoiseSetCompletionCallback(linenoiseCompletionCallback *, void *);
 void linenoiseSetHintsCallback(linenoiseHintsCallback *);
 void linenoiseSetFreeHintsCallback(linenoiseFreeHintsCallback *);
 void linenoiseAddCompletion(linenoiseCompletions *, const char *);

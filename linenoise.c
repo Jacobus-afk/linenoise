@@ -126,6 +126,7 @@
 #define PASTE_MAX_BYTES LINENOISE_MAX_LINE
 static char *unsupported_term[] = {"dumb","cons25","emacs",NULL};
 static linenoiseCompletionCallback *completionCallback = NULL;
+static void *completionsData = NULL;
 static linenoiseHintsCallback *hintsCallback = NULL;
 static linenoiseFreeHintsCallback *freeHintsCallback = NULL;
 static char *linenoiseReadLine(FILE *fp, int *err);
@@ -716,7 +717,7 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
     /* Obtain the table of completions if the caller didn't provide one. */
     linenoiseCompletions ctable = { 0, NULL };
     if (lc == NULL) {
-        completionCallback(ls->buf, &ctable, ls);
+        completionCallback(ls->buf, &ctable, ls, completionsData);
         lc = &ctable;
     }
 
@@ -757,7 +758,7 @@ static void refreshLineWithCompletion(struct linenoiseState *ls, linenoiseComple
     /* Obtain the table of completions if the caller didn't provide one. */
     linenoiseCompletions ctable = { 0, NULL };
     if (lc == NULL) {
-        completionCallback(ls->buf, &ctable, ls);
+        completionCallback(ls->buf, &ctable, ls, completionsData);
         lc = &ctable;
     }
 
@@ -799,7 +800,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
     int nwritten;
     char c = keypressed;
 
-    completionCallback(ls->buf, &lc, ls);
+    completionCallback(ls->buf, &lc, ls, completionsData);
     if (lc.len == 0) {
         linenoiseBeep();
         ls->in_completion = 0;
@@ -862,8 +863,9 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
 }
 
 /* Register a callback function to be called for tab-completion. */
-void linenoiseSetCompletionCallback(linenoiseCompletionCallback *fn) {
+void linenoiseSetCompletionCallback(linenoiseCompletionCallback *fn, void *data) {
     completionCallback = fn;
+		completionsData = data;
 }
 
 /* Register a hits function to be called to show hits to the user at the
