@@ -721,23 +721,16 @@ static void refreshLineWithMultipleCompletions(struct linenoiseState *ls, lineno
     }
 
 		char *buf = malloc(LINENOISE_INITIAL_BUFLEN);
-		// size_t pos = ls->len;
 	
+		// print current 
 		int n = snprintf(buf, LINENOISE_INITIAL_BUFLEN, "%.*s\r\n", (int)ls->len, ls->buf);
 		size_t pos = (size_t)n;
 
 		for (size_t i = 1; i < lc->len; i++) {
 				n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "%s%s", i > 1 ? "\t" : "", lc->cvec[i]);
-
-				// if (n < 0 || (size_t)n >= LINENOISE_INITIAL_BUFLEN - pos) break;
-
 				pos += (size_t)n;
 		}
-		n = snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "\r\n");
-		pos += (size_t)n;
-
-		// dprintf(2, "\nmulti completion option. in ls buf: %s\n", ls->buf);
-		// dprintf(2, "\nmulti completion option. in buf: %s\n", buf);
+		snprintf(buf + pos, LINENOISE_INITIAL_BUFLEN - pos, "\r\n");
 
 		struct linenoiseState saved = *ls;
 		ls->len = ls->pos = strlen(buf);
@@ -818,17 +811,9 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                 if (ls->in_completion == 0) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
-
-										// if (lc.len > 1) linenoiseBeep();
-										// dprintf(2, "\nsanity check\n");
 								} else {
 										if (lc.len > 1) ls->multi_completions = 1;
 								}
-                // } else {
-                //
-                //     ls->completion_idx = (ls->completion_idx+1) % (lc.len+1);
-                //     if (ls->completion_idx == lc.len) linenoiseBeep();
-                // }
                 c = 0;
                 break;
             case 27: /* escape */
@@ -852,18 +837,19 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
         }
 
         /* Show completion or original buffer */
-        // if (ls->in_completion && ls->completion_idx < lc.len) {
-        //     refreshLineWithCompletion(ls,&lc,REFRESH_ALL);
+				// bash style multi-completions
+				// first entry in lc.cvec should always be longest common prefix
 				if (ls->in_completion) {
-						if (lc.len == 1) {
+						refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
+						if (lc.len > 1) {
 								// dprintf(2, "\nlen == 1\n");
-								refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
-						} else if (ls->multi_completions) {
-								// dprintf(2, "\nmulti_completions check\n");
+								// Update buffer with longest common prefix?
+								nwritten = snprintf(ls->buf, ls->buflen, "%s",
+										lc.cvec[0]);
+								ls->len = ls->pos = nwritten;
+								linenoiseFoldClear(ls);
+
 								refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
-						// } else if (lc.len > 1) {
-						// 		// dprintf(2, "\nlen > 1\n");
-						// 		refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
 						}
         } else {
             refreshLine(ls);
