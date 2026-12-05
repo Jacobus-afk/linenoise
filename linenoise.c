@@ -811,8 +811,9 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                 if (ls->in_completion == 0) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
-								} else {
-										if (lc.len > 1) ls->multi_completions = 1;
+										if (ls->multi_completions) linenoiseBeep();
+								// } else {
+								// 		if (lc.len > 1) ls->multi_completions = 1;
 								}
                 c = 0;
                 break;
