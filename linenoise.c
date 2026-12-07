@@ -842,14 +842,18 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
 				// bash style multi-completions
 				// first entry in lc.cvec should always be longest common prefix
 				if (ls->in_completion) {
+						nwritten = snprintf(ls->buf, ls->buflen, "%s", lc.cvec[0]);
+						ls->len = ls->pos = nwritten;
+						linenoiseFoldClear(ls);
+
 						refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
 						if (lc.len > 1) {
 								// dprintf(2, "\nlen == 1\n");
 								// Update buffer with longest common prefix?
-								nwritten = snprintf(ls->buf, ls->buflen, "%s",
-										lc.cvec[0]);
-								ls->len = ls->pos = nwritten;
-								linenoiseFoldClear(ls);
+								// nwritten = snprintf(ls->buf, ls->buflen, "%s",
+								// 		lc.cvec[0]);
+								// ls->len = ls->pos = nwritten;
+								// linenoiseFoldClear(ls);
 
 								refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
 						}
