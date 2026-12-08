@@ -495,7 +495,7 @@ enum KEY_ACTION{
 	CTRL_H = 8,         /* Ctrl-h */
 	TAB = 9,            /* Tab */
 	LINE_FEED = 10,
-    CTRL_K = 11,        /* Ctrl+k */
+	CTRL_K = 11,        /* Ctrl+k */
 	CTRL_L = 12,        /* Ctrl+l */
 	ENTER = 13,         /* Enter */
 	CTRL_N = 14,        /* Ctrl-n */
@@ -800,7 +800,31 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
     int nwritten;
     char c = keypressed;
 
-    completionCallback(ls->buf, &lc, ls, completionsData);
+		if (c == TAB) {
+				completionCallback(ls->buf, &lc, ls, completionsData);
+		} else {
+        switch(c) {
+            case ESC: /* escape */
+                /* Re-show original buffer */
+                refreshLine(ls);
+                ls->in_completion = 0;
+								ls->multi_completions = 0;
+                c = 0;
+                break;
+            default:
+                /* Update buffer and return */
+								// nwritten = snprintf(ls->buf,ls->buflen,"%s",
+								// 		lc.cvec[ls->completion_idx]);
+								// ls->len = ls->pos = nwritten;
+								linenoiseFoldClear(ls);
+
+                ls->in_completion = 0;
+								ls->multi_completions = 0;
+                break;
+        }
+				return c;
+		}
+
     if (lc.len == 0) {
         linenoiseBeep();
         ls->in_completion = 0;
@@ -808,7 +832,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
         c = 0;
     } else {
         switch(c) {
-            case 9: /* tab */
+            case TAB: /* tab */
                 if (ls->in_completion == 0) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
@@ -816,7 +840,7 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
 								}
                 c = 0;
                 break;
-            case 27: /* escape */
+            case ESC: /* escape */
                 /* Re-show original buffer */
                 if (ls->completion_idx < lc.len) refreshLine(ls);
                 ls->in_completion = 0;
@@ -1940,7 +1964,7 @@ char *linenoiseEditFeed(struct linenoiseState *l) {
     /* Only autocomplete when the callback is set. completeLine()
      * returns the character to be handled next, or zero when the
      * key was consumed to navigate completions. */
-    if ((l->in_completion || c == 9 /* TAB */) && completionCallback != NULL) {
+    if ((l->in_completion || c == TAB /* TAB */) && completionCallback != NULL) {
         int retval = completeLine(l,c);
         /* Read next character when 0 */
         if (retval == 0) return linenoiseEditMore;
@@ -1948,7 +1972,7 @@ char *linenoiseEditFeed(struct linenoiseState *l) {
     }
 
     switch(c) {
-	case LINE_FEED: 
+		case LINE_FEED: 
     case ENTER:    /* enter */
         history_len--;
         free(history[history_len]);
