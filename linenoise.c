@@ -813,8 +813,6 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
                     ls->in_completion = 1;
                     ls->completion_idx = 0;
 										if (ls->multi_completions) linenoiseBeep();
-								// } else {
-								// 		if (lc.len > 1) ls->multi_completions = 1;
 								}
                 c = 0;
                 break;
@@ -848,13 +846,6 @@ static int completeLine(struct linenoiseState *ls, int keypressed) {
 
 						refreshLineWithCompletion(ls, &lc, REFRESH_ALL);
 						if (lc.len > 1) {
-								// dprintf(2, "\nlen == 1\n");
-								// Update buffer with longest common prefix?
-								// nwritten = snprintf(ls->buf, ls->buflen, "%s",
-								// 		lc.cvec[0]);
-								// ls->len = ls->pos = nwritten;
-								// linenoiseFoldClear(ls);
-
 								refreshLineWithMultipleCompletions(ls, &lc, REFRESH_ALL);
 						}
         } else {
